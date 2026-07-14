@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ledger — Todo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0F161D;
+    --surface: #182430;
+    --surface-alt: #1F2E3B;
+    --line: #2A3947;
+    --ink: #EDEFF2;
+    --ink-muted: #8493A3;
+    --teal: #5FD0C0;
+    --amber: #F2B84B;
+    --danger: #E38585;
+    --radius: 14px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0;
+    padding:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  body{
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding: 48px 20px;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(95,208,192,0.07), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(242,184,75,0.06), transparent 45%),
+      var(--bg);
+  }
+
+  .card{
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.5);
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 28px 28px 22px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .heading .eyebrow{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 6px;
+  }
+
+  .heading h1{
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 28px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .heading .date{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 6px;
+  }
+
+  .ring-wrap{
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg{ transform: rotate(-90deg); }
+
+  .ring-track{ fill:none; stroke: var(--line); stroke-width: 6; }
+  .ring-progress{
+    fill:none;
+    stroke: var(--teal);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  .ring-label{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .compose{
+    display:flex;
+    gap: 10px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .compose input[type="text"]{
+    flex:1;
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .compose input[type="text"]::placeholder{ color: var(--ink-muted); }
+  .compose input[type="text"]:focus{ border-color: var(--teal); }
+  .compose input[type="text"]:focus-visible{ outline: 2px solid var(--teal); outline-offset: 1px; }
+
+  .priority-select{
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+  .priority-dot{
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: var(--surface-alt);
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .priority-dot::after{
+    content:'';
+    width:10px;
+    height:10px;
+    border-radius:50%;
+  }
+  .priority-dot[data-p="low"]::after{ background: var(--ink-muted); }
+  .priority-dot[data-p="mid"]::after{ background: var(--amber); }
+  .priority-dot[data-p="high"]::after{ background: var(--danger); }
+  .priority-dot.active{ border-color: var(--ink); transform: scale(1.08); }
+  .priority-dot:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .add-btn{
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: none;
+    background: var(--teal);
+    color: #0F161D;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: filter 0.15s, transform 0.1s;
+    flex-shrink:0;
+  }
+  .add-btn:hover{ filter: brightness(1.1); }
+  .add-btn:active{ transform: scale(0.94); }
+  .add-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .list{
+    list-style:none;
+    margin:0;
+    padding: 8px 12px;
+    min-height: 80px;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding: 40px 20px;
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .item{
+    display:flex;
+    align-items:flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .item:hover{ background: var(--surface-alt); }
+  .item:hover .delete-btn{ opacity: 1; }
+
+  .check{
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink:0;
+    margin-top: 2px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .check:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+  .check.done{ background: var(--teal); border-color: var(--teal); }
+  .check svg{ width:12px; height:12px; opacity:0; transition: opacity 0.1s; }
+  .check.done svg{ opacity:1; }
+
+  .item-body{ flex:1; min-width:0; }
+  .item-text{
+    font-size: 14.5px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .item.done .item-text{
+    color: var(--ink-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--line);
+  }
+
+  .item-meta{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .p-tag{
+    width:6px; height:6px; border-radius:50%;
+  }
+  .p-tag[data-p="low"]{ background: var(--ink-muted); }
+  .p-tag[data-p="mid"]{ background: var(--amber); }
+  .p-tag[data-p="high"]{ background: var(--danger); }
+  .item-time{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+
+  .delete-btn{
+    opacity:0;
+    background:none;
+    border:none;
+    color: var(--ink-muted);
+    cursor:pointer;
+    font-size: 16px;
+    padding: 4px;
+    transition: opacity 0.15s, color 0.15s;
+    flex-shrink:0;
+  }
+  .delete-btn:hover{ color: var(--danger); }
+  .delete-btn:focus-visible{ opacity:1; outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  footer{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 16px 28px;
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .clear-btn{
+    background:none;
+    border:none;
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor:pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    transition: color 0.15s, text-decoration-color 0.15s;
+  }
+  .clear-btn:hover{ color: var(--ink); text-decoration-color: var(--ink-muted); }
+  .clear-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+  .clear-btn:disabled{ opacity: 0.4; cursor: default; text-decoration: none; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+
+  @media (max-width: 480px){
+    header{ padding: 22px 18px; }
+    .compose{ padding: 16px 18px; flex-wrap: wrap; }
+    footer{ padding: 14px 18px; }
+    .heading h1{ font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <header>
+    <div class="heading">
+      <p class="eyebrow">The Ledger</p>
+      <h1>Today's tasks</h1>
+      <p class="date" id="todayDate"></p>
+    </div>
+    <div class="ring-wrap">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle class="ring-track" cx="32" cy="32" r="26"></circle>
+        <circle class="ring-progress" id="ringProgress" cx="32" cy="32" r="26"
+          stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+      </svg>
+      <div class="ring-label" id="ringLabel">0%</div>
+    </div>
+  </header>
+
+  <div class="compose">
+    <input type="text" id="taskInput" placeholder="Add an entry…" maxlength="200" autocomplete="off">
+    <div class="priority-select" id="prioritySelect" role="group" aria-label="Priority">
+      <button class="priority-dot" data-p="low" aria-label="Low priority" title="Low"></button>
+      <button class="priority-dot active" data-p="mid" aria-label="Medium priority" title="Medium"></button>
+      <button class="priority-dot" data-p="high" aria-label="High priority" title="High"></button>
+    </div>
+    <button class="add-btn" id="addBtn" aria-label="Add task">+</button>
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <footer>
+    <span id="statsLabel">0 open · 0 done</span>
+    <button class="clear-btn" id="clearBtn">clear completed</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const listEl = document.getElementById('list');
+  const inputEl = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const statsLabel = document.getElementById('statsLabel');
+  const ringProgress = document.getElementById('ringProgress');
+  const ringLabel = document.getElementById('ringLabel');
+  const prioritySelect = document.getElementById('prioritySelect');
+  const dateEl = document.getElementById('todayDate');
+
+  const CIRC = 163.36;
+  const STORAGE_KEY = 'ledger-todos-v1';
+  let todos = [];
+  let selectedPriority = 'mid';
+  let storageReady = true;
+
+  dateEl.textContent = new Date().toLocaleDateString(undefined, {
+    weekday: 'long', month: 'short', day: 'numeric'
+  });
+
+  prioritySelect.addEventListener('click', (e) => {
+    const btn = e.target.closest('.priority-dot');
+    if(!btn) return;
+    selectedPriority = btn.dataset.p;
+    [...prioritySelect.children].forEach(c => c.classList.toggle('active', c === btn));
+  });
+
+  async function loadTodos(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY);
+      todos = res && res.value ? JSON.parse(res.value) : [];
+    }catch(err){
+      todos = [];
+      storageReady = false;
+    }
+    render();
+  }
+
+  async function saveTodos(){
+    if(!storageReady) return;
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(todos));
+    }catch(err){
+      console.error('Could not save:', err);
+    }
+  }
+
+  function addTodo(){
+    const text = inputEl.value.trim();
+    if(!text) return;
+    todos.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      text,
+      done: false,
+      priority: selectedPriority,
+      createdAt: Date.now()
+    });
+    inputEl.value = '';
+    saveTodos();
+    render();
+  }
+
+  function toggleTodo(id){
+    const t = todos.find(t => t.id === id);
+    if(t){ t.done = !t.done; saveTodos(); render(); }
+  }
+
+  function deleteTodo(id){
+    todos = todos.filter(t => t.id !== id);
+    saveTodos();
+    render();
+  }
+
+  function clearCompleted(){
+    todos = todos.filter(t => !t.done);
+    saveTodos();
+    render();
+  }
+
+  function timeAgo(ts){
+    const mins = Math.floor((Date.now() - ts) / 60000);
+    if(mins < 1) return 'just now';
+    if(mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins / 60);
+    if(hrs < 24) return hrs + 'h ago';
+    return Math.floor(hrs/24) + 'd ago';
+  }
+
+  function checkSvg(){
+    return '<svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3" stroke="#0F161D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function render(){
+    listEl.innerHTML = '';
+
+    if(todos.length === 0){
+      listEl.innerHTML = '<li class="empty-state">The page is blank.<br>Write the first line above.</li>';
+    } else {
+      todos.forEach(t => {
+        const li = document.createElement('li');
+        li.className = 'item' + (t.done ? ' done' : '');
+        li.innerHTML = `
+          <button class="check ${t.done ? 'done' : ''}" aria-label="${t.done ? 'Mark as not done' : 'Mark as done'}" data-id="${t.id}">${checkSvg()}</button>
+          <div class="item-body">
+            <div class="item-text"></div>
+            <div class="item-meta">
+              <span class="p-tag" data-p="${t.priority}"></span>
+              <span class="item-time">${timeAgo(t.createdAt)}</span>
+            </div>
+          </div>
+          <button class="delete-btn" aria-label="Delete task" data-id="${t.id}">×</button>
+        `;
+        li.querySelector('.item-text').textContent = t.text;
+        listEl.appendChild(li);
+      });
+    }
+
+    const done = todos.filter(t => t.done).length;
+    const open = todos.length - done;
+    const pct = todos.length ? Math.round((done / todos.length) * 100) : 0;
+
+    statsLabel.textContent = `${open} open · ${done} done`;
+    ringLabel.textContent = pct + '%';
+    ringProgress.style.strokeDashoffset = CIRC - (CIRC * pct / 100);
+    clearBtn.disabled = done === 0;
+  }
+
+  listEl.addEventListener('click', (e) => {
+    const checkBtn = e.target.closest('.check');
+    const delBtn = e.target.closest('.delete-btn');
+    if(checkBtn) toggleTodo(checkBtn.dataset.id);
+    if(delBtn) deleteTodo(delBtn.dataset.id);
+  });
+
+  addBtn.addEventListener('click', addTodo);
+  inputEl.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') addTodo();
+  });
+  clearBtn.addEventListener('click', clearCompleted);
+
+  loadTodos();
+})();
+</script>
+
+</body>
+</html>
